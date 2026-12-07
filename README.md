@@ -1,7 +1,7 @@
 # ¿Qué explica la calificación final? — Student Performance
 
 Proyecto final de **Estadística Avanzada** (grupo 6AM1, ESCOM-IPN).
-Profesor: López Gomes Alejandro.
+Profesor: López Gómez Alejandro.
 
 **Integrantes:** Godínez Piña Grisel · Mendoza Cruz Axel Ademar
 
