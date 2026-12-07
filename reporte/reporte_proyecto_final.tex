@@ -1,0 +1,500 @@
+\documentclass[11pt,letterpaper]{article}
+
+% ---------------------------------------------------------------------
+% Datos de la portada: editar aquí
+% ---------------------------------------------------------------------
+\newcommand{\profesor}{López Gómez Alejandro}
+\newcommand{\asignatura}{Estadística Avanzada}
+\newcommand{\carrera}{Licenciatura en Ciencia de Datos}
+\newcommand{\grupo}{6AM1}
+\newcommand{\fecha}{Diciembre de 2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf,labelsep=colon]{caption}
+\usepackage{float}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\usepackage{titlesec}
+
+\hypersetup{
+  pdftitle={Proyecto final: factores que explican la calificación final (Student Performance)},
+  pdfauthor={Godínez Piña Grisel; Mendoza Cruz Axel Ademar},
+  pdfsubject={Estadística Avanzada}
+}
+
+\titleformat{\section}{\Large\bfseries}{\thesection.}{1em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{1em}{}
+\setlist[itemize]{label=\scriptsize$\blacksquare$, leftmargin=1.5em, itemsep=2pt}
+\setlist[enumerate]{leftmargin=1.8em, itemsep=2pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlength{\parindent}{1.5em}
+
+\begin{document}
+
+% =====================================================================
+% Portada
+% =====================================================================
+\begin{titlepage}
+\begin{minipage}[t]{0.5\textwidth}
+  \includegraphics[height=3.1cm]{logo_ipn.png}
+\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}
+  \raggedleft\includegraphics[height=2.4cm]{logo_escom.png}
+\end{minipage}
+
+\vspace{2.2cm}
+\begin{center}
+{\LARGE Instituto Politécnico Nacional\par}
+\vspace{0.2cm}
+{\large\bfseries Escuela Superior de Cómputo\par}
+
+\vspace{2.2cm}
+{\Large Proyecto final\par}
+\vspace{0.5cm}
+{\huge\bfseries ¿Qué explica la calificación final?\par}
+\vspace{0.3cm}
+{\large Técnicas de regresión, selección de variables y regularización\\ aplicadas al dataset \emph{Student Performance}\par}
+
+\vspace{2cm}
+{\large\bfseries Integrantes del equipo\par}
+\vspace{0.3cm}
+{\large Godínez Piña Grisel\\ Mendoza Cruz Axel Ademar\par}
+
+\vspace{2cm}
+{\large
+\begin{tabular}{@{}r@{\ }l@{}}
+\textbf{Profesor:} & \profesor\\
+\textbf{Asignatura:} & \asignatura\\
+\textbf{Carrera:} & \carrera\\
+\textbf{Grupo:} & \grupo
+\end{tabular}\par}
+
+\vfill
+{\large \fecha\par}
+\end{center}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introducción}
+% =====================================================================
+
+El rendimiento académico de un alumno depende de factores escolares, familiares y personales. Saber cuáles pesan más, y saberlo desde el inicio del curso, permite a una escuela identificar a tiempo a los alumnos con riesgo de reprobar.
+
+Este trabajo analiza el dataset \emph{Student Performance} del UCI Machine Learning Repository \cite{cortez2008,uci320}, con los 649 alumnos de la materia de Portugués de dos preparatorias públicas de Portugal (Gabriel Pereira y Mousinho da Silveira). Los datos se tomaron de los reportes escolares y de un cuestionario a los alumnos. Cada alumno tiene 30 variables explicativas (demográficas, familiares, escolares y de estilo de vida) y tres calificaciones en escala de 0 a 20: G1 y G2, de los dos primeros periodos, y G3, la calificación final, que es la variable respuesta.
+
+El análisis se hizo en R con las técnicas vistas en el curso que responden a una pregunta concreta del problema: análisis de componentes principales, regresión lineal múltiple con variables dummy e interacción, regresión polinomial con validación cruzada, selección de variables y regularización con Ridge, Lasso y Lasso adaptativo \cite{islr}. Todos los modelos predictivos se comparan con el error cuadrático medio en un mismo conjunto de prueba.
+
+\subsection{Resumen de resultados}
+
+\begin{table}[H]
+\centering
+\caption{Resumen de los resultados principales.}
+\label{tab:resumen}
+\begin{tabularx}{\textwidth}{@{}p{0.36\textwidth}L@{}}
+\toprule
+Resultado & Valor \\
+\midrule
+Datos analizados & 634 alumnos (649 menos 15 con G3 = 0); 30 variables, 39 predictores con dummies \\
+Mejor modelo en prueba & Lasso con $\lambda_{1se}$ y selección delantera con BIC (11 variables), empatados: MSE 5.37, RMSE 2.32 puntos, $R^2$ de prueba 0.248 \\
+Regresión múltiple completa & $R^2 = 0.394$ con todos los datos, pero MSE de prueba 5.85 ($R^2$ de prueba 0.180) \\
+Modelo nulo (media) & MSE de prueba 7.14 \\
+Variable más asociada con G3 & Materias reprobadas (\cod{failures}): $r = -0.39$; $-1.19$ puntos por materia en el modelo completo \\
+Interacción \cod{failures}~$\times$~\cod{higher} & Una materia reprobada resta 1.85 puntos a quien quiere ir a la universidad y 0.56 a quien no ($F = 11.62$, $p = 0.0007$) \\
+Faltas (\cod{absences}) & El término cuadrático es significativo ($p = 0.014$), pero la validación cruzada mejora menos de 0.06 sobre el modelo lineal \\
+PCA (13 variables numéricas) & PC1 explica 17.3\,\% y se correlaciona con G3 ($r = 0.40$); se necesitan 9 componentes para el 80\,\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Conclusión principal.} Sin usar las calificaciones parciales, G3 se predice con un error típico de 2.3 puntos y el modelo explica una cuarta parte de su variación. Un modelo de 11 a 18 variables predice mejor que uno con las 39: la regresión completa sobreajusta, y los métodos que penalizan la complejidad (BIC, Lasso con $\lambda_{1se}$ y Ridge) bajan el MSE de prueba de 5.85 a 5.37--5.40. Los factores que aparecen con todos los métodos son las materias reprobadas, el deseo de estudiar la universidad, el apoyo escolar extra, la escuela, el tiempo de estudio, la educación de la madre, el consumo de alcohol y las faltas.
+
+% =====================================================================
+\section{Objetivo}
+% =====================================================================
+
+\paragraph{Objetivo general.} Identificar qué factores explican la calificación final (G3) de un alumno y construir un modelo que la prediga sin usar las calificaciones parciales del curso.
+
+\paragraph{Objetivos específicos.}
+\begin{enumerate}
+\item Describir la estructura de las variables numéricas y reducir su dimensión con análisis de componentes principales (PCA).
+\item Estimar el efecto de cada factor con regresión lineal múltiple, incluyendo variables dummy y un término de interacción.
+\item Evaluar si la relación entre las faltas y la calificación es no lineal, eligiendo el grado del polinomio con validación cruzada.
+\item Seleccionar las variables más relevantes con selección delantera, eliminación posterior y regularización (Ridge, Lasso y Lasso adaptativo).
+\item Comparar todos los modelos con el error cuadrático medio (MSE) en datos de prueba y elegir el mejor.
+\end{enumerate}
+
+% =====================================================================
+\section{Justificación}
+% =====================================================================
+
+\paragraph{Por qué predecir sin G1 y G2.} Las calificaciones parciales están muy correlacionadas con G3; con ellas la predicción es casi trivial y llega cuando el curso ya está avanzado. Usar solo información disponible al inicio (familia, hábitos e historial escolar) es más difícil, pero permite intervenir antes, que es lo útil para una escuela. Los autores del dataset proponen el mismo escenario \cite{cortez2008}.
+
+\paragraph{Por qué este dataset.} Mezcla variables numéricas, ordinales y categóricas que, ya convertidas a dummies, suman 39 predictores para 634 alumnos. Con tantas variables para la cantidad de datos, los mínimos cuadrados tienden a sobreajustar y los métodos de selección y regularización tienen un efecto visible.
+
+\paragraph{Por qué estas técnicas.} Se usaron las herramientas del curso que responden a una pregunta del problema (tabla~\ref{tab:tecnicas}); no se forzó el uso de todas. Se dejaron fuera los splines y la regresión ponderada: un polinomio de grado bajo ya captura la curvatura de las faltas, y la prueba de Breusch-Pagan sobre el modelo completo no encontró heterocedasticidad ($\chi^2_{39} = 40.24$, $p = 0.41$), así que no hacía falta ponderar. La regresión logística no se usó porque la respuesta es numérica y el objetivo es predecir la calificación, no una clase.
+
+\begin{table}[H]
+\centering
+\caption{Técnica usada y pregunta que responde.}
+\label{tab:tecnicas}
+\begin{tabularx}{\textwidth}{@{}p{0.34\textwidth}L@{}}
+\toprule
+Técnica & Pregunta que responde \\
+\midrule
+PCA & ¿Pocas dimensiones resumen las variables numéricas? ¿Se relacionan con G3? \\
+Regresión múltiple & ¿Cuánto cambia G3 con cada factor, manteniendo los demás fijos? \\
+Dummy e interacción & ¿Reprobar materias afecta igual a quien quiere ir a la universidad que a quien no? \\
+Polinomial con CV (LOO y 10-fold) & ¿Las faltas afectan de forma lineal o con curvatura? \\
+Selección delantera y eliminación posterior & ¿Cuántas y cuáles variables bastan? \\
+Ridge, Lasso y Lasso adaptativo & ¿Penalizar los coeficientes reduce el error de predicción y aclara qué variables importan? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Datos y limpieza}
+% =====================================================================
+
+\paragraph{Variables.} El archivo \cod{student-por.csv} tiene 649 renglones, 33 columnas y ningún dato faltante. La tabla~\ref{tab:variables} agrupa las 30 variables explicativas.
+
+\begin{table}[H]
+\centering
+\caption{Variables explicativas por grupo (nombre en el dataset).}
+\label{tab:variables}
+\begin{tabularx}{\textwidth}{@{}p{0.17\textwidth}L@{}}
+\toprule
+Grupo & Variables \\
+\midrule
+Demográficas & escuela (\cod{school}), sexo (\cod{sex}), edad (\cod{age}), zona urbana o rural (\cod{address}) \\
+Familiares & tamaño de la familia (\cod{famsize}), situación de los padres (\cod{Pstatus}), educación y trabajo de la madre y del padre (\cod{Medu}, \cod{Fedu}, \cod{Mjob}, \cod{Fjob}), tutor (\cod{guardian}), relación familiar (\cod{famrel}), apoyo educativo familiar (\cod{famsup}) \\
+Escolares & motivo para elegir la escuela (\cod{reason}), tiempo de traslado (\cod{traveltime}) y de estudio (\cod{studytime}), materias reprobadas (\cod{failures}), apoyo escolar extra (\cod{schoolsup}), clases pagadas (\cod{paid}), actividades extracurriculares (\cod{activities}), preescolar (\cod{nursery}), deseo de estudiar la universidad (\cod{higher}), faltas (\cod{absences}) \\
+Estilo de vida & internet en casa (\cod{internet}), relación sentimental (\cod{romantic}), tiempo libre (\cod{freetime}), salidas con amigos (\cod{goout}), alcohol entre semana y en fin de semana (\cod{Dalc}, \cod{Walc}), salud (\cod{health}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Alumnos con G3 = 0.} Quince alumnos tienen calificación final de 0, separada del resto (el siguiente valor es 1 y casi todos están entre 7 y 19; figura~\ref{fig:g3}). Los 15 tienen 0 faltas registradas y 7 de ellos también tienen G2 = 0, lo que indica que dejaron el curso o no presentaron la evaluación final. Es un fenómeno distinto del rendimiento, así que se excluyeron. Quedan \textbf{634 alumnos}: 422 de Gabriel Pereira y 212 de Mousinho da Silveira. G3 tiene media 12.19, desviación estándar 2.69 y mediana 12.
+
+\paragraph{Predictores.} Se quitaron G1 y G2 (sección~3). En R, \cod{lm} y \cod{model.matrix} convierten cada variable categórica de $k$ niveles en $k-1$ dummies, con lo que las 30 variables dan \textbf{39 predictores}.
+
+\paragraph{Partición.} Para comparar modelos se dividió a los 634 alumnos al azar en dos mitades con \cod{set.seed(1)}: 317 de entrenamiento y 317 de prueba. Todos los modelos de la comparación (sección~6.8) se ajustan, incluida la elección de $\lambda$ y del número de variables, solo con entrenamiento, y se evalúan una vez en prueba.
+
+% =====================================================================
+\section{Metodología}
+% =====================================================================
+
+Todo el análisis se hizo en R 4.3.3 con los paquetes \cod{glmnet}, \cod{leaps} y \cod{boot}, en un notebook de Jupyter (\cod{Proyecto\_Student\_Performance.ipynb}) que fija las semillas con \cod{set.seed}.
+
+\begin{enumerate}
+\item \textbf{Exploración.} Correlación de Pearson de cada variable numérica con G3 y diagramas de caja de G3 por materias reprobadas, deseo de ir a la universidad y tiempo de estudio.
+\item \textbf{PCA.} \cod{prcomp(scale = TRUE)} sobre las 13 variables numéricas, es decir, con la matriz de correlación, porque están en escalas distintas (la edad va de 15 a 22 y las faltas de 0 a 32). Se revisan el diagrama de sedimentación, las cargas de PC1 y PC2 y la correlación de cada componente con G3.
+\item \textbf{Regresión múltiple.} \cod{lm(G3 \textasciitilde{} .)} con los 39 predictores, sus diagnósticos y la prueba de Breusch-Pagan, calculada a mano como $n R^2$ de la regresión de los residuales al cuadrado sobre los predictores.
+\item \textbf{Dummy e interacción.} Se compara el modelo aditivo \cod{G3 \textasciitilde{} failures + higher} con el de interacción \cod{G3 \textasciitilde{} failures * higher} con una prueba $F$ (\cod{anova}).
+\item \textbf{No linealidad.} Para \cod{absences} se comparan polinomios de grado 1 a 6 y la transformación $\log(\text{absences}+1)$ con validación cruzada LOO y 10-fold (\cod{cv.glm}).
+\item \textbf{Selección de variables.} Selección delantera y eliminación posterior con \cod{regsubsets}. El tamaño del modelo se elige con $R^2$ ajustado, $C_p$, BIC y validación cruzada de 10 pliegues hecha a mano (la selección se repite dentro de cada pliegue).
+\item \textbf{Regularización.} Con \cod{cv.glmnet} (10 pliegues, solo entrenamiento) se elige $\lambda$ para Ridge ($\alpha = 0$) y Lasso ($\alpha = 1$, con $\lambda_{min}$ y $\lambda_{1se}$). El Lasso adaptativo usa pesos $w_j = 1/|\hat\beta_j^{\text{Ridge}}|$ como \cod{penalty.factor}, también dentro de \cod{cv.glmnet} para que la validación cruzada elija $\lambda$ con la misma penalización que el ajuste final. Los estimadores minimizan
+\[
+\sum_{i}\Bigl(y_i-\beta_0-\sum_j \beta_j x_{ij}\Bigr)^2+\lambda\sum_j \beta_j^2 \quad\text{(Ridge)},\qquad
+\sum_{i}\Bigl(y_i-\beta_0-\sum_j \beta_j x_{ij}\Bigr)^2+\lambda\sum_j w_j|\beta_j| \quad\text{(Lasso)},
+\]
+con $w_j = 1$ en el Lasso ordinario.
+\item \textbf{Comparación.} Cada modelo se evalúa en los 317 alumnos de prueba con
+\[
+\text{MSE} = \frac{1}{n_{\text{prueba}}}\sum_{i\in\text{prueba}}(y_i-\hat y_i)^2,\qquad
+\text{RMSE} = \sqrt{\text{MSE}},\qquad
+R^2_{\text{prueba}} = 1-\frac{\text{MSE}_{\text{modelo}}}{\text{MSE}_{\text{nulo}}},
+\]
+donde el modelo nulo predice siempre la media de G3 en entrenamiento.
+\end{enumerate}
+
+% =====================================================================
+\section{Resultados}
+% =====================================================================
+
+\subsection{Exploración}
+
+La figura~\ref{fig:g3} muestra la distribución de G3 y su relación con las materias reprobadas, y la figura~\ref{fig:cor} la correlación de cada variable numérica con G3. Ninguna correlación pasa de 0.4 en valor absoluto: las materias reprobadas ($-0.39$), la educación de la madre (0.27) y el tiempo de estudio (0.25) son las más fuertes, seguidas del consumo de alcohol entre semana ($-0.21$), las faltas ($-0.20$) y la educación del padre (0.20). Ninguna variable predice G3 por sí sola, lo que anticipa un $R^2$ moderado.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figuras/g3_distribucion.pdf}
+\caption{Izquierda: distribución de G3 en los 649 alumnos; en naranja, los 15 con G3 = 0 que se excluyen. Derecha: G3 por número de materias reprobadas en los 634 alumnos analizados.}
+\label{fig:g3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/correlaciones.pdf}
+\caption{Correlación de Pearson de cada variable numérica con G3 (634 alumnos).}
+\label{fig:cor}
+\end{figure}
+
+\subsection{Análisis de componentes principales}
+
+Las 13 variables numéricas son poco redundantes (tabla~\ref{tab:pca} y figura~\ref{fig:pca}): PC1 explica 17.3\,\% de la varianza, las dos primeras 31.8\,\% y se necesitan 9 componentes para llegar al 80\,\%; cinco tienen eigenvalor mayor que 1. Por eso el PCA se usa para describir, no para reducir la dimensión antes de los modelos.
+
+PC1 contrapone el consumo de alcohol (\cod{Walc} $-0.49$, \cod{Dalc} $-0.47$), las salidas ($-0.36$), las materias reprobadas ($-0.27$) y las faltas ($-0.25$) contra el tiempo de estudio (0.25) y la educación de los padres: es un eje de estilo de vida, y es el componente más correlacionado con G3 ($r = 0.40$, casi igual que \cod{failures} sola). PC2 lo dominan la educación de la madre (0.57) y del padre (0.58), con $r = 0.18$ con G3.
+
+\begin{table}[H]
+\centering
+\caption{Varianza explicada por los primeros componentes y su correlación con G3.}
+\label{tab:pca}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Componente & Eigenvalor & Varianza (\%) & Acumulada (\%) & $r$ con G3 \\
+\midrule
+PC1 & 2.26 & 17.3 & 17.3 & 0.40 \\
+PC2 & 1.87 & 14.4 & 31.8 & 0.18 \\
+PC3 & 1.32 & 10.2 & 41.9 & $-0.01$ \\
+PC4 & 1.17 & 9.0 & 50.9 & $-0.06$ \\
+PC5 & 1.05 & 8.1 & 59.0 & $-0.15$ \\
+PC6 & 0.95 & 7.3 & 66.3 & 0.11 \\
+PC9 & 0.78 & 6.0 & 85.4 & 0.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/pca.pdf}
+\caption{Izquierda: diagrama de sedimentación, con la proporción de varianza individual y acumulada (línea punteada en 80\,\%). Derecha: cargas de cada variable en PC1 y PC2.}
+\label{fig:pca}
+\end{figure}
+
+\subsection{Regresión lineal múltiple}
+
+El modelo con los 39 predictores tiene $R^2 = 0.394$ y $R^2$ ajustado de 0.354 con los 634 alumnos. La tabla~\ref{tab:lm} muestra los coeficientes significativos al 5\,\%. Cada coeficiente es el cambio en G3 por unidad de la variable, manteniendo las demás fijas; para una dummy, la diferencia frente a la categoría base.
+
+\begin{table}[H]
+\centering
+\caption{Coeficientes con $p < 0.05$ en la regresión múltiple completa (634 alumnos, 39 predictores).}
+\label{tab:lm}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Término & Significado & Estimado & Error est. & $p$ \\
+\midrule
+\cod{failures} & por cada materia reprobada & $-1.19$ & 0.17 & $<0.001$ \\
+\cod{higheryes} & quiere estudiar la universidad & 1.64 & 0.32 & $<0.001$ \\
+\cod{schoolsupyes} & recibe apoyo escolar extra & $-1.21$ & 0.30 & $<0.001$ \\
+\cod{absences} & por cada falta & $-0.08$ & 0.02 & $<0.001$ \\
+\cod{schoolMS} & escuela Mousinho da Silveira & $-0.74$ & 0.22 & $<0.001$ \\
+\cod{age} & por año de edad & 0.31 & 0.08 & $<0.001$ \\
+\cod{sexM} & hombre & $-0.64$ & 0.21 & 0.002 \\
+\cod{studytime} & por nivel de tiempo de estudio & 0.30 & 0.11 & 0.009 \\
+\cod{health} & por nivel de salud & $-0.13$ & 0.06 & 0.035 \\
+\cod{reasonreputation} & eligió la escuela por su reputación & 0.50 & 0.24 & 0.042 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El coeficiente positivo de la edad se explica, en parte, porque \cod{failures} ya está en el modelo: entre alumnos con el mismo número de reprobadas, ser mayor no resta. El apoyo escolar extra aparece con signo negativo porque se asigna a quienes ya van mal; es una asociación, no un efecto causal. En los diagnósticos, la prueba de Breusch-Pagan no rechaza la homocedasticidad ($\chi^2_{39} = 40.24$, $p = 0.41$). La de Shapiro-Wilk detecta una desviación leve de la normalidad ($W = 0.994$, $p = 0.010$) por una cola izquierda más larga: 3 alumnos tienen residual estandarizado menor que $-3$. Con 634 observaciones, esa desviación no invalida las pruebas $t$ de forma apreciable.
+
+\subsection{Variable dummy e interacción}
+
+El modelo aditivo \cod{G3 \textasciitilde{} failures + higher} supone que una materia reprobada resta lo mismo a todos ($-1.48$ puntos). Al agregar la interacción, el ajuste es
+\[
+\widehat{G3} = 9.87 - 0.56\,\text{failures} + 2.91\,\text{higher} - 1.28\,(\text{failures}\times\text{higher}),
+\]
+con \cod{higher} = 1 si el alumno quiere estudiar la universidad. La pendiente es $-0.56$ para quien no quiere ir y $-0.56-1.28 = -1.85$ para quien sí quiere: reprobar afecta más del triple a los alumnos con aspiraciones universitarias (figura~\ref{fig:inter}). La prueba $F$ entre los dos modelos da $F = 11.62$ con 1 y 630 grados de libertad ($p = 0.0007$), así que la interacción es significativa. Solo 64 alumnos tienen \cod{higher} = no, así que su recta tiene más incertidumbre.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{figuras/interaccion.pdf}
+\caption{Rectas del modelo con interacción por grupo de \cod{higher}. Los círculos son la media observada de G3 en cada grupo; su tamaño crece con el número de alumnos (de 5 a 507).}
+\label{fig:inter}
+\end{figure}
+
+\subsection{No linealidad de las faltas}
+
+En la regresión de G3 sobre las faltas, el término cuadrático es significativo ($p = 0.014$): G3 baja con las primeras faltas y la caída se aplana después. Sin embargo, la validación cruzada (tabla~\ref{tab:abs} y figura~\ref{fig:abs}) muestra que la ganancia en predicción es mínima: el MSE de LOO pasa de 7.01 con el modelo lineal a 6.96 con grado 3, y la transformación $\log(\text{absences}+1)$ queda en 6.95 con un solo parámetro. Con grado 6, el polinomio se dispara en los pocos alumnos con muchas faltas y el MSE de LOO sube a 7.60. Como la mejora es menor a 0.06, en los modelos de selección y regularización \cod{absences} entra de forma lineal.
+
+\begin{table}[H]
+\centering
+\caption{MSE de validación cruzada de G3 \textasciitilde{} polinomio en \cod{absences}.}
+\label{tab:abs}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{6}{c}{Grado del polinomio} & \\
+\cmidrule(lr){2-7}
+ & 1 & 2 & 3 & 4 & 5 & 6 & $\log(x+1)$ \\
+\midrule
+LOO & 7.01 & 6.97 & \textbf{6.96} & 6.98 & 7.02 & 7.60 & \textbf{6.95} \\
+10-fold & 7.00 & 6.96 & 6.98 & \textbf{6.95} & 7.02 & 7.04 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{figuras/absences_cv.pdf}
+\caption{MSE de validación cruzada por grado del polinomio en \cod{absences}; la línea punteada es el modelo con $\log(\text{absences}+1)$.}
+\label{fig:abs}
+\end{figure}
+
+\subsection{Selección de variables}
+
+La selección delantera y la eliminación posterior dan curvas casi iguales: con eliminación posterior el BIC es mínimo con 12 variables y comparte con la delantera las de mayor efecto. Los criterios no coinciden en el tamaño (figura~\ref{fig:sel}): la validación cruzada y el $R^2$ ajustado alcanzan su mejor valor con 22 variables y $C_p$ con 19, pero la curva de validación cruzada es casi plana desde unas 12 variables (4.98 contra 5.01). El BIC, que penaliza más cada variable, elige \textbf{11}:
+\begin{center}
+\cod{school}, \cod{age}, \cod{Medu}, \cod{Fjob}=teacher, \cod{studytime}, \cod{failures}, \cod{schoolsup}, \cod{higher}, \cod{Dalc}, \cod{health}, \cod{absences}.
+\end{center}
+Este modelo de 11 variables es el que mejor predice en prueba entre los de selección (sección~6.8).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/seleccion.pdf}
+\caption{Selección delantera: MSE de validación cruzada de 10 pliegues (izquierda) y BIC (derecha) por número de variables.}
+\label{fig:sel}
+\end{figure}
+
+\subsection{Regularización}
+
+Con validación cruzada en entrenamiento, Ridge elige $\lambda = 0.71$ y Lasso $\lambda_{min} = 0.042$ y $\lambda_{1se} = 0.188$ (figura~\ref{fig:lasso}). Con $\lambda_{min}$, Lasso deja 32 de los 39 coeficientes distintos de cero; con $\lambda_{1se}$, el modelo más simple cuyo error está a menos de un error estándar del mínimo, deja 18. La tabla~\ref{tab:coef} muestra los coeficientes de Lasso reajustado con los 634 alumnos: con $\lambda_{1se}$ quedan 16 variables, y las 11 del modelo BIC están entre ellas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/lasso.pdf}
+\caption{Lasso en entrenamiento. Izquierda: MSE de validación cruzada por $\log\lambda$, con banda de $\pm 1$ error estándar. Derecha: trayectoria de los coeficientes; en color, las cinco variables con mayor coeficiente en $\lambda_{1se}$ (línea punteada).}
+\label{fig:lasso}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Coeficientes distintos de cero de Lasso con $\lambda_{1se}$ (ajuste con los 634 alumnos), junto con Lasso $\lambda_{min}$ y el modelo BIC.}
+\label{tab:coef}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Variable & Lasso $\lambda_{1se}$ & Lasso $\lambda_{min}$ & BIC (11 var.) \\
+\midrule
+\cod{higheryes} & 1.30 & 1.61 & 1.76 \\
+\cod{failures} & $-1.05$ & $-1.16$ & $-1.30$ \\
+\cod{schoolsupyes} & $-0.51$ & $-1.07$ & $-1.12$ \\
+\cod{schoolMS} & $-0.48$ & $-0.70$ & $-0.91$ \\
+\cod{Fjobteacher} & 0.42 & 0.94 & 1.14 \\
+\cod{reasonreputation} & 0.25 & 0.45 & --- \\
+\cod{studytime} & 0.24 & 0.28 & 0.37 \\
+\cod{Medu} & 0.23 & 0.25 & 0.28 \\
+\cod{Dalc} & $-0.13$ & $-0.15$ & $-0.34$ \\
+\cod{sexM} & $-0.13$ & $-0.47$ & --- \\
+\cod{Walc} & $-0.06$ & $-0.04$ & --- \\
+\cod{age} & 0.05 & 0.24 & 0.31 \\
+\cod{absences} & $-0.04$ & $-0.07$ & $-0.08$ \\
+\cod{health} & $-0.02$ & $-0.11$ & $-0.16$ \\
+\cod{Mjobteacher} & 0.01 & 0.25 & --- \\
+\cod{goout} & $-0.01$ & $-0.13$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El Lasso adaptativo, con pesos de Ridge, conservó 31 variables y en este caso no mejoró al Lasso ordinario (sección~6.8).
+
+\subsection{Comparación de modelos}
+
+La tabla~\ref{tab:comp} y la figura~\ref{fig:comp} comparan los nueve modelos en los 317 alumnos de prueba.
+
+\begin{table}[H]
+\centering
+\caption{Error de cada modelo en el conjunto de prueba (317 alumnos), de mejor a peor.}
+\label{tab:comp}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Modelo & Familia & Variables & MSE & RMSE & $R^2$ prueba \\
+\midrule
+Lasso ($\lambda_{1se}$) & Regularización & 18 & \textbf{5.37} & 2.32 & 0.248 \\
+Selección delantera, BIC & Selección & 11 & \textbf{5.37} & 2.32 & 0.248 \\
+Ridge & Regularización & 39 & 5.40 & 2.32 & 0.244 \\
+Lasso ($\lambda_{min}$) & Regularización & 32 & 5.50 & 2.35 & 0.229 \\
+Lasso adaptativo & Regularización & 31 & 5.73 & 2.39 & 0.197 \\
+Interacción \cod{failures}~$\times$~\cod{higher} & Mínimos cuadrados & 3 & 5.75 & 2.40 & 0.195 \\
+Selección delantera, CV & Selección & 22 & 5.83 & 2.41 & 0.184 \\
+Regresión múltiple completa & Mínimos cuadrados & 39 & 5.85 & 2.42 & 0.180 \\
+Modelo nulo (media) & Referencia & 0 & 7.14 & 2.67 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/comparacion.pdf}
+\caption{MSE de prueba por modelo. Azul: regularización; verde: selección de variables; naranja: mínimos cuadrados; gris: modelo nulo.}
+\label{fig:comp}
+\end{figure}
+
+Lasso con $\lambda_{1se}$ y el modelo BIC empatan (5.371 contra 5.371) y Ridge queda a 0.03. Los tres superan a la regresión completa por casi medio punto de MSE. El modelo de interacción, con solo 3 términos, ya predice mejor que la regresión completa de 39, lo que confirma que el modelo completo sobreajusta. Las diferencias entre los cuatro mejores son pequeñas frente a la variación que tendría el MSE con otra partición de los datos (sección~7).
+
+% =====================================================================
+\section{Limitaciones}
+% =====================================================================
+
+\begin{itemize}
+\item \textbf{Poder explicativo moderado.} El mejor modelo explica alrededor de 25\,\% de la variación de G3 en datos nuevos; el resto depende de factores que el dataset no mide (capacidad, motivación, calidad del maestro).
+\item \textbf{Una sola partición.} La comparación usa una sola división 50/50 con \cod{set.seed(1)}. Con 317 alumnos de prueba, diferencias de MSE menores a unas décimas no permiten decir que un modelo sea mejor; repetir la partición con varias semillas daría una estimación más estable.
+\item \textbf{Datos observacionales.} Los coeficientes indican asociación, no causalidad: el apoyo escolar extra tiene signo negativo porque se da a quienes ya van mal.
+\item \textbf{Grupos pequeños.} Solo 64 alumnos no quieren ir a la universidad y 28 tienen dos o más materias reprobadas, así que la interacción se estima con pocos casos en esas celdas.
+\item \textbf{Exclusión de G3 = 0.} Los modelos describen a los alumnos que terminaron el curso; no sirven para predecir el abandono, que requeriría un modelo de clasificación.
+\item \textbf{Alcance.} Los datos son de dos escuelas de Portugal en una sola materia, así que los resultados no se generalizan directamente a otros sistemas educativos.
+\end{itemize}
+
+% =====================================================================
+\section{Reproducibilidad}
+% =====================================================================
+
+\paragraph{Entorno.} R 4.3.3 con \cod{glmnet} 4.1.8, \cod{leaps} 3.1 y \cod{boot} 1.3.30; el notebook corre con el kernel \cod{IRkernel} 1.3.2 en Jupyter.
+
+\paragraph{Semillas.} \cod{set.seed(1)} para la partición entrenamiento/prueba, los pliegues de selección de variables y cada \cod{cv.glmnet}; \cod{set.seed(17)} para la validación cruzada de \cod{absences}.
+
+\paragraph{Orden de comandos.} Desde la raíz del repositorio (detalle en \cod{README.md}):
+\begin{verbatim}
+install.packages(c("glmnet", "leaps", "boot", "IRkernel"))
+jupyter nbconvert --to notebook --execute Proyecto_Student_Performance.ipynb
+Rscript scripts/exportar_resultados.R     # tablas de resultados/
+Rscript scripts/figuras_reporte.R         # figuras de reporte/figuras/
+cd reporte
+latexmk -pdf reporte_proyecto_final.tex
+\end{verbatim}
+
+\paragraph{Archivos entregados.}
+\begin{itemize}
+\item \cod{Proyecto\_Student\_Performance.ipynb}: el análisis completo, ejecutado, con código, salidas y gráficas.
+\item \cod{data/student-por.csv}: los datos originales del UCI Machine Learning Repository (licencia CC BY 4.0).
+\item \cod{resultados/}: las tablas que usa este reporte, en CSV (correlaciones, PCA, regresión, interacción, validación cruzada, selección, coeficientes y comparación de modelos).
+\item \cod{scripts/}: los programas que generan \cod{resultados/} y las figuras.
+\item \cod{reporte/}: este reporte con su fuente, figuras y logotipos.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusiones}
+% =====================================================================
+
+\begin{itemize}
+\item Sin las calificaciones parciales, la calificación final se predice con un error típico de 2.3 puntos en una escala de 0 a 20 y un $R^2$ de prueba de 0.25. El modelo nulo, que predice siempre la media, tiene un error de 2.67 puntos.
+\item Más variables no significa mejor predicción. La regresión con los 39 predictores tiene el mayor $R^2$ en los datos de ajuste, pero en prueba es de los peores modelos. Lasso con $\lambda_{1se}$, el modelo de 11 variables elegido por BIC y Ridge reducen el MSE de prueba de 5.85 a 5.37--5.40.
+\item Los factores que aparecen con todos los métodos son el historial de materias reprobadas, el deseo de estudiar la universidad, el apoyo escolar extra, la escuela, el tiempo de estudio, la educación de la madre, el consumo de alcohol entre semana y las faltas. En el PCA, el eje de estilo de vida (alcohol, salidas y reprobadas contra tiempo de estudio) es el que más se relaciona con G3.
+\item La interacción es el hallazgo más útil para una escuela: una materia reprobada resta 1.85 puntos a quien aspira a la universidad y 0.56 a quien no. Son esos alumnos a quienes conviene dar seguimiento primero después de reprobar.
+\item La relación de las faltas con G3 tiene algo de curvatura, pero un término lineal basta para predecir; el Lasso adaptativo no mejoró al Lasso ordinario en este problema.
+\end{itemize}
+
+% =====================================================================
+\begin{thebibliography}{9}
+\bibitem{cortez2008} P. Cortez y A. Silva. Using Data Mining to Predict Secondary School Student Performance. En \emph{Proceedings of 5th Future Business Technology Conference (FUBUTEC 2008)}, pp. 5--12, Porto, Portugal, 2008.
+\bibitem{uci320} P. Cortez. Student Performance. UCI Machine Learning Repository, dataset 320, 2008. \url{https://archive.ics.uci.edu/dataset/320/student+performance}
+\bibitem{islr} G. James, D. Witten, T. Hastie y R. Tibshirani. \emph{An Introduction to Statistical Learning with Applications in R}. 2.ª ed. Springer, 2021.
+\end{thebibliography}
+
+\end{document}
